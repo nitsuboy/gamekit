@@ -48,7 +48,7 @@ export interface Identity {
 
 /** Broadcast when a match ends. `reason` is the game's own end code. */
 export interface MatchOver {
-  winner: 'you' | 'opponent';
+  winner: 'you' | 'opponent' | 'draw';
   reason: string;
   ratingDelta?: number | null;
   newRating?: number | null;

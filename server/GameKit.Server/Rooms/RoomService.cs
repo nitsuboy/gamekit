@@ -629,9 +629,14 @@ public sealed class RoomService<THub> where THub : Hub
     {
         if (room.Engine.IsOver)
         {
-            var winner = room.Engine.Winner
-                ?? throw new InvalidOperationException("A finished match must have a winner.");
-            await FinishMatchAsync(room, winner, _module.WinReason);
+            // A finished match may have no winner: the game can declare a
+            // draw. The module's normal end reason still describes a score
+            // finish; a draw on a timed-out step is reported as a forfeit.
+            var winner = room.Engine.Winner;
+            var reason = winner is null && step.Reason == StepReason.Timeout
+                ? "forfeit"
+                : _module.WinReason;
+            await FinishMatchAsync(room, winner, reason);
             return;
         }
 
@@ -643,7 +648,7 @@ public sealed class RoomService<THub> where THub : Hub
     /// The only place a match is ended. Records the ranked result once, then
     /// tells both seats and refreshes the room state.
     /// </summary>
-    private async Task FinishMatchAsync(Room room, Seat winner, string reason)
+    private async Task FinishMatchAsync(Room room, Seat? winner, string reason)
     {
         if (room.Phase == GamePhase.Over)
         {
@@ -662,14 +667,14 @@ public sealed class RoomService<THub> where THub : Hub
         await BroadcastStateAsync(room);
     }
 
-    private async Task<MatchRatingResult?> ApplyRatingAsync(Room room, Seat winner)
+    private async Task<MatchRatingResult?> ApplyRatingAsync(Room room, Seat? winner)
     {
         var host = room.Host;
         var guest = room.Guest;
-        var winnerSeat = room.SeatOf(winner);
+        var winnerSeat = winner is null ? null : room.SeatOf(winner.Value);
         if (host.AccountId is null
             || guest?.AccountId is null
-            || winnerSeat?.AccountId is null
+            || (winner is not null && winnerSeat?.AccountId is null)
             || !room.TryMarkResultRecorded())
         {
             return null;
@@ -680,7 +685,7 @@ public sealed class RoomService<THub> where THub : Hub
             var result = await _accounts.ApplyMatchAsync(
                 host.AccountId,
                 guest.AccountId,
-                winnerSeat.AccountId);
+                winnerSeat?.AccountId);
 
             host.Rating = result.RatingA;
             guest.Rating = result.RatingB;
@@ -813,7 +818,7 @@ public sealed class RoomService<THub> where THub : Hub
 
     private async Task BroadcastMatchOverAsync(
         Room room,
-        Seat winner,
+        Seat? winner,
         string reason,
         MatchRatingResult? rating)
     {
@@ -824,7 +829,9 @@ public sealed class RoomService<THub> where THub : Hub
                 continue;
             }
 
-            var view = seat.Seat == winner ? "you" : "opponent";
+            var view = winner is null
+                ? "draw"
+                : seat.Seat == winner.Value ? "you" : "opponent";
             var delta = rating is null
                 ? (int?)null
                 : seat.Seat == Seat.A ? rating.DeltaA : rating.DeltaB;
