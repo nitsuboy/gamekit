@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="GameKit.Domain/GameKit.Domain.csproj" />
+  <Project Path="GameKit.Server/GameKit.Server.csproj" />
+</Solution>

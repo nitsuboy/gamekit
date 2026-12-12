@@ -1,0 +1,18 @@
+{
+  "name": "@nitsuboy/gamekit-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@microsoft/signalr": "^11.0.0",
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.3.6"
+  }
+}
